@@ -36,7 +36,7 @@ class FullyDocumentedProcessor extends AbstractProcessor {
     .description("The input directory from which to pull files")
     .required(true)
     .addValidator(StandardValidators.createDirectoryExistsValidator(true, false))
-    .expressionLanguageSupported(ExpressionLanguageScope.VARIABLE_REGISTRY)
+    .expressionLanguageSupported(ExpressionLanguageScope.ENVIRONMENT)
     .build()
 
   val RECURSE = new PropertyDescriptor.Builder()
@@ -63,7 +63,7 @@ class FullyDocumentedProcessor extends AbstractProcessor {
     .name("Optional Property")
     .description("This is a property you can use or not")
     .required(false)
-    .expressionLanguageSupported(true) // test documentation of deprecated method
+    .expressionLanguageSupported(ExpressionLanguageScope.ENVIRONMENT) // test documentation of deprecated method
     .build()
 
   @SuppressWarnings(Array("deprecation"))
@@ -72,7 +72,7 @@ class FullyDocumentedProcessor extends AbstractProcessor {
     .description("This is the type of something that you can choose.  It has several possible values")
     .allowableValues("yes", "no", "maybe", "possibly", "not likely", "longer option name")
     .required(true)
-    .expressionLanguageSupported(false) // test documentation of deprecated method
+    .expressionLanguageSupported(ExpressionLanguageScope.NONE) // test documentation of deprecated method
     .build()
 
   val SERVICE_PROPERTY = new PropertyDescriptor.Builder()

@@ -8,10 +8,8 @@ import java.util.Date
 import org.apache.commons.compress.archivers.zip._
 import org.apache.commons.compress.utils.IOUtils
 import org.apache.nifi.components.ConfigurableComponent
-import org.apache.nifi.documentation.html.HtmlDocumentationWriter
 import org.apache.nifi.documentation.xml.XmlDocumentationWriter
-import org.apache.nifi.nar.StandardExtensionDiscoveringManager
-import org.clapper.classutil.ClassFinder
+import io.github.classgraph.ClassGraph
 import org.jsoup.Jsoup
 import sbt.Keys._
 import sbt.Package.ManifestAttributes
@@ -271,8 +269,15 @@ object NarPlugin extends AutoPlugin {
       val out = streams.value
       val logPrefix = "[" + name.value + "] "
       val base: File = new File(".")
+
+      val classpath = (Compile / fullClasspath).value.map(_.data.toPath)
+      val loader = ClasspathUtil.makeLoader(classpath, getClass.getClassLoader, scalaInstance.value)
+
+      val baos = new ByteArrayOutputStream()
+      val htmlDocumentationWriter = new XmlDocumentationWriter(baos)
+
       def generate(xmlDocumentationWriter: XmlDocumentationWriter, loader: ClassLoader, classProcessor: String): String = {
-        val processor = Class.forName(classProcessor, true, loader).newInstance
+        val processor = Class.forName(classProcessor, true, loader).getDeclaredConstructor().newInstance()
         xmlDocumentationWriter.write(processor.asInstanceOf[ConfigurableComponent])
         val additionalDetails: Option[String] = {
           Try {
@@ -294,13 +299,6 @@ object NarPlugin extends AutoPlugin {
         )
         html.html()
       }
-
-      val classpath = (Compile / fullClasspath).value.map(_.data.toPath)
-      val loader = ClasspathUtil.makeLoader(classpath, getClass.getClassLoader, scalaInstance.value)
-
-      val extensionManager = new StandardExtensionDiscoveringManager()
-      val baos = new ByteArrayOutputStream()
-      val htmlDocumentationWriter = new XmlDocumentationWriter(baos)
 
       val docs: File = base / generateDocDir.value
       docs.mkdir()
@@ -342,12 +340,22 @@ object NarPlugin extends AutoPlugin {
       }
     },
     findAllProcessors := {
-      val classpath = (fullClasspath in Compile).value.map(_.data)
-      val classFinder = ClassFinder(classpath)
-      ClassFinder
-        .concreteSubclasses("org.apache.nifi.processor.AbstractProcessor", classFinder.getClasses())
-        .map(x => x.name)
-        .toSeq
+      val classpath = (fullClasspath in Compile).value.map(_.data.getAbsolutePath)
+      val scanResult = new ClassGraph()
+        .overrideClasspath(classpath.mkString(java.io.File.pathSeparator))
+        .enableClassInfo()
+        .scan()
+      try {
+        import scala.collection.JavaConverters._
+        scanResult
+          .getSubclasses("org.apache.nifi.processor.AbstractProcessor")
+          .filter(!_.isAbstract)
+          .getNames
+          .asScala
+          .toSeq
+      } finally {
+        scanResult.close()
+      }
     },
     printAllProcessors := {
       val processors = findAllProcessors.value

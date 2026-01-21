@@ -1,8 +1,6 @@
 enablePlugins(SbtPlugin, ScriptedPlugin, BuildInfoPlugin)
 
-lazy val `2.10` = "2.10.7"
-lazy val `2.11` = "2.11.12"
-lazy val `2.12` = "2.12.14"
+lazy val `2.12` = "2.12.20"
 lazy val `2.13` = "2.13.6"
 
 organization := "com.github.tonykoval"
@@ -11,7 +9,7 @@ name := "sbt-nifi-nar"
 homepage := Some(url("https://github.com/tonykoval/sbt-nifi-nar"))
 licenses := Seq("Apache 2.0" -> url("http://www.apache.org/licenses/LICENSE-2.0"))
 publishMavenStyle := true
-publishArtifact in Test := false
+Test / publishArtifact := false
 pomIncludeRepository := { _ => false }
 publishTo := Some(
   if (isSnapshot.value)
@@ -32,18 +30,23 @@ developers := List(
 
 sbtPlugin := true
 
-crossScalaVersions := Seq(`2.10`, `2.11`, `2.12`, `2.13`)
+crossScalaVersions := Seq(`2.12`, `2.13`)
 
 scalaVersion := `2.12`
 
 scriptedBufferLog := false
 scriptedLaunchOpts := { scriptedLaunchOpts.value ++
-  Seq("-Xmx1024M", "-Dplugin.version=" + version.value, "-Dplugin.name=" + name.value)
+  Seq(
+    "-Xmx1024M",
+    "-Dplugin.version=" + version.value,
+    "-Dplugin.name=" + name.value,
+    "--add-opens=java.base/java.util.jar=ALL-UNNAMED"
+  )
 }
 
 libraryDependencies ++= Seq(
   "org.apache.commons" % "commons-compress" % "1.28.0",
-  "org.clapper" %% "classutil" % "1.5.1",
+  "io.github.classgraph" % "classgraph" % "4.8.179",
   "org.jsoup" % "jsoup" % "1.22.1"
 )
 
