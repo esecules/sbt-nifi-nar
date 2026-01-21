@@ -42,21 +42,21 @@ scriptedLaunchOpts := { scriptedLaunchOpts.value ++
 }
 
 libraryDependencies ++= Seq(
-  "org.apache.commons" % "commons-compress" % "1.19",
+  "org.apache.commons" % "commons-compress" % "1.28.0",
   "org.clapper" %% "classutil" % "1.5.1",
-  "org.jsoup" % "jsoup" % "1.11.3"
+  "org.jsoup" % "jsoup" % "1.22.1"
 )
 
 buildInfoKeys := Seq[BuildInfoKey](name, version, scalaVersion, sbtVersion)
 buildInfoPackage := "sk.vub.sbt.nifi"
 
-val nifiVersion = "1.13.2"
+val nifiVersion = "2.7.2"
 
 libraryDependencies ++= Seq(
-  "org.apache.nifi" % "nifi-api",
-  "org.apache.nifi" % "nifi-documentation",
   "org.apache.nifi" % "nifi-framework-api",
   "org.apache.nifi" % "nifi-framework-nar-utils",
   "org.apache.nifi" % "nifi-commons",
   "org.apache.nifi" % "nifi-nar-utils"
 ).map(_ % nifiVersion)
+
+libraryDependencies += "org.apache.nifi" % "nifi-api" % "2.5.0"

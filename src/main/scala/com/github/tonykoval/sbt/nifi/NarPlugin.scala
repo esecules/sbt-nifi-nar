@@ -9,6 +9,7 @@ import org.apache.commons.compress.archivers.zip._
 import org.apache.commons.compress.utils.IOUtils
 import org.apache.nifi.components.ConfigurableComponent
 import org.apache.nifi.documentation.html.HtmlDocumentationWriter
+import org.apache.nifi.documentation.xml.XmlDocumentationWriter
 import org.apache.nifi.nar.StandardExtensionDiscoveringManager
 import org.clapper.classutil.ClassFinder
 import org.jsoup.Jsoup
@@ -270,11 +271,9 @@ object NarPlugin extends AutoPlugin {
       val out = streams.value
       val logPrefix = "[" + name.value + "] "
       val base: File = new File(".")
-      def generate(htmlDocumentationWriter: HtmlDocumentationWriter, loader: ClassLoader, classProcessor: String): String = {
+      def generate(xmlDocumentationWriter: XmlDocumentationWriter, loader: ClassLoader, classProcessor: String): String = {
         val processor = Class.forName(classProcessor, true, loader).newInstance
-        val baos = new ByteArrayOutputStream()
-        htmlDocumentationWriter.write(processor.asInstanceOf[ConfigurableComponent], baos, true)
-        baos.close()
+        xmlDocumentationWriter.write(processor.asInstanceOf[ConfigurableComponent])
         val additionalDetails: Option[String] = {
           Try {
             val html = Source.fromResource(s"docs/$classProcessor/additionalDetails.html", loader).mkString
@@ -296,11 +295,12 @@ object NarPlugin extends AutoPlugin {
         html.html()
       }
 
-      val classpath = (fullClasspath in Compile).value.map(_.data.toPath)
+      val classpath = (Compile / fullClasspath).value.map(_.data.toPath)
       val loader = ClasspathUtil.makeLoader(classpath, getClass.getClassLoader, scalaInstance.value)
 
       val extensionManager = new StandardExtensionDiscoveringManager()
-      val htmlDocumentationWriter = new HtmlDocumentationWriter(extensionManager)
+      val baos = new ByteArrayOutputStream()
+      val htmlDocumentationWriter = new XmlDocumentationWriter(baos)
 
       val docs: File = base / generateDocDir.value
       docs.mkdir()

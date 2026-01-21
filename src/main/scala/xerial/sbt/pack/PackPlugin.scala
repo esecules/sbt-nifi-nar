@@ -58,7 +58,7 @@ object PackPlugin {
       (currentProject +: (children flatMap transitiveDependencies)) filterNot (isExcluded)
     }
     val projects: Seq[ProjectRef] = transitiveDependencies(contextProject).distinct
-    projects.map(p => (Def.task { ((targetTask in p).value, p) }) evaluate structure.data).join
+    projects.map(p => Def.task { ((p / targetTask).value, p) } evaluate structure.data).join
   }
 
   def resolveJarName(m: ModuleEntry, convention: String) = {
